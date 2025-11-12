@@ -61,6 +61,8 @@ fi
 # if git isn't installed set disable update to true
 if ! command -v git &>/dev/null; then
   echo "Git not found, disabling Oh My Zsh auto-update"
+  # Ensure the custom dir exists before writing
+  mkdir -p "$HOME/.oh-my-zsh/custom"
   echo "DISABLE_UPDATE=true" >> "$HOME/.oh-my-zsh/custom/disable-update.zsh"
 else
   echo "Git found, Oh My Zsh will auto-update"
@@ -68,22 +70,19 @@ fi
 
 # 4) Install plugins
 ZSH_CUSTOM="$HOME/.oh-my-zsh/custom"
-declare -A PLUGINS=(
-  [git]=""
-  [docker]=""
-  [asdf]="asdf-vm/asdf"
-  [zsh-autosuggestions]="zsh-users/zsh-autosuggestions"
-  [zsh-completions]="zsh-users/zsh-completions"
-  [zsh-history-substring-search]="zsh-users/zsh-history-substring-search"
-  [zsh-syntax-highlighting]="zsh-users/zsh-syntax-highlighting"
-)
-for name in "${!PLUGINS[@]}"; do
+# Use parallel arrays for plugin names and optional repo paths to remain compatible
+# with older macOS bash (which doesn't support associative arrays).
+PLUGIN_NAMES=(git docker asdf zsh-autosuggestions zsh-completions zsh-history-substring-search zsh-syntax-highlighting)
+PLUGIN_REPOS=("" "" "asdf-vm/asdf" "zsh-users/zsh-autosuggestions" "zsh-users/zsh-completions" "zsh-users/zsh-history-substring-search" "zsh-users/zsh-syntax-highlighting")
+for i in "${!PLUGIN_NAMES[@]}"; do
+  name="${PLUGIN_NAMES[$i]}"
+  repo="${PLUGIN_REPOS[$i]}"
   dest="$ZSH_CUSTOM/plugins/$name"
   if [ ! -d "$dest" ]; then
     echo "Installing plugin $name"
     mkdir -p "$dest"
-    if [ -n "${PLUGINS[$name]}" ]; then
-      curl -fsSL "https://codeload.github.com/${PLUGINS[$name]}/tar.gz/master" \
+    if [ -n "$repo" ]; then
+      curl -fsSL "https://codeload.github.com/${repo}/tar.gz/master" \
         | tar -xz --strip-components=1 -C "$dest"
     fi
   fi
@@ -97,7 +96,7 @@ if [ "$OS" = "osx" ]; then
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     eval "$(brew shellenv)"
   fi
-  brew install janisdd/oh-my-posh/oh-my-posh
+  brew install oh-my-posh
 else
   # Linux via official install script in subshell to avoid exec killing parent
   (curl -s https://ohmyposh.dev/install.sh | bash -s)
@@ -118,7 +117,7 @@ fi
 
 # 7) Install Hermit Nerd Font via Oh My Posh
 echo "Installing Hermit Nerd Font via oh-my-posh"
-oh-my-posh font install hermit
+brew install font-hermit-nerd-font
 
 # 8) Symlinks for config
 echo "Linking dotfiles"
@@ -129,5 +128,3 @@ ln -sf "$SCRIPT_DIR/mojibake.omp.json" "$HOME/.oh-my-posh/themes/mojibake.omp.js
 
 # 9) Start zsh
 exec zsh -l
-
-
