@@ -120,6 +120,7 @@ echo "Installing Hermit Nerd Font via oh-my-posh"
 brew install font-hermit-nerd-font
 
 # 8) Symlinks for config
+cp xbonsai.sh "$HOME/.local/bin/xbonsai.sh"
 echo "Linking dotfiles"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ln -sf "$SCRIPT_DIR/.zshrc" "$HOME/.zshrc"
