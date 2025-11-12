@@ -118,6 +118,7 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 alias ls="ls -lah --color"
+alias c="xbonsai.sh -g 40,40 -M 20 -T -L 20"
 
 # Terminal autocomplete fix
 autoload -Uz compinit && compinit
@@ -135,3 +136,4 @@ source ~/.oh-my-zsh/custom/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 source ~/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 eval "$(oh-my-posh init zsh --config '~/.oh-my-posh/themes/mojibake.omp.json')"
+xbonsai.sh -g 40,40 -M 20 -T -L 20
