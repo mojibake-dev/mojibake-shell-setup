@@ -21,7 +21,59 @@ case "$tmp_os" in
   *) echo "Unsupported OS: $tmp_os" >&2; exit 1 ;;
 esac
 
-# 0) Bootstrap Homebrew on macOS. This has to run BEFORE package-manager detection,
+# 0) Machine name. macOS keeps three of these and only HostName is the one the shell,
+# ssh and the prompt use — renaming in System Settings sets the other two, which is why
+# a machine you already renamed can still greet you as "Mac". Empty input changes
+# nothing, and we only ask when there's a terminal to ask at.
+if [ -t 0 ]; then
+  echo
+  if [ "$OS" = osx ]; then
+    host_now="$(scutil --get HostName 2>/dev/null || true)"
+    [ -n "$host_now" ] || host_now="not set (derived from the network as '$(hostname -s)')"
+    echo "Machine name"
+    echo "  ComputerName:  $(scutil --get ComputerName 2>/dev/null || echo '?')"
+    echo "  LocalHostName: $(scutil --get LocalHostName 2>/dev/null || echo '?')"
+    echo "  HostName:      $host_now"
+  else
+    echo "Machine name: $(hostname)"
+  fi
+
+  while :; do
+    printf 'Rename this machine (letters, digits, hyphens — empty to leave it alone): '
+    read -r new_host || new_host=""
+    if [ -z "$new_host" ]; then
+      echo "Leaving the machine name alone."
+      break
+    fi
+    if ! printf '%s' "$new_host" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'; then
+      echo "  '$new_host' isn't a valid hostname — letters, digits and hyphens only," >&2
+      echo "  no spaces or dots, and it can't start or end with a hyphen." >&2
+      continue
+    fi
+    if [ "$OS" = osx ]; then
+      # Set all three so the prompt, Finder and Bonjour finally agree with each other.
+      if sudo scutil --set HostName "$new_host" \
+        && sudo scutil --set LocalHostName "$new_host" \
+        && sudo scutil --set ComputerName "$new_host"; then
+        echo "Renamed to $new_host — open a new shell to see it in the prompt."
+      else
+        warn "couldn't rename (needs sudo). Run it yourself: sudo scutil --set HostName $new_host"
+      fi
+    elif command -v hostnamectl &>/dev/null; then
+      sudo hostnamectl set-hostname "$new_host" \
+        && echo "Renamed to $new_host" \
+        || warn "couldn't rename (needs sudo)"
+    else
+      { sudo hostname "$new_host" && printf '%s\n' "$new_host" | sudo tee /etc/hostname >/dev/null; } \
+        && echo "Renamed to $new_host" \
+        || warn "couldn't rename (needs sudo)"
+    fi
+    break
+  done
+  echo
+fi
+
+# 0b) Bootstrap Homebrew on macOS. This has to run BEFORE package-manager detection,
 # otherwise a fresh Mac falls straight through to "no supported package manager".
 if [ "$OS" = osx ] && ! command -v brew &>/dev/null; then
   echo "Homebrew not found, installing"
