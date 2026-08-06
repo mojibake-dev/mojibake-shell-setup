@@ -180,6 +180,33 @@ else
   oh-my-posh font install Hurmit || warn "font install failed, continuing"
 fi
 
+# 7b) Point the terminal at the font it just installed. Only Terminal.app is done
+# automatically: it is scriptable and applies the change live. Everything else keeps
+# its font in its own config, so just name the font rather than guess at their files.
+if [ "$OS" = "osx" ]; then
+  hurmit_installed=""
+  for d in "$HOME/Library/Fonts" /Library/Fonts; do
+    [ -f "$d/HurmitNerdFontMono-Regular.otf" ] && hurmit_installed=1
+  done
+  if [ -z "$hurmit_installed" ]; then
+    : # font didn't install, nothing to point at
+  elif [ "${TERM_PROGRAM:-}" = "Apple_Terminal" ]; then
+    profile="$(defaults read com.apple.Terminal "Default Window Settings" 2>/dev/null || echo Basic)"
+    echo "Setting Terminal.app profile '$profile' to Hurmit Nerd Font Mono"
+    # HurmitNFM is the PostScript name of the Mono variant. Size is left alone.
+    osascript - "$profile" <<'APPLESCRIPT' || \
+      warn "couldn't set the font automatically — set '$profile' to Hurmit Nerd Font Mono in Terminal > Settings > Profiles > Text"
+on run argv
+  tell application "Terminal"
+    set font name of settings set (item 1 of argv) to "HurmitNFM"
+  end tell
+end run
+APPLESCRIPT
+  else
+    echo "Set your terminal's font to 'Hurmit Nerd Font Mono' to get the prompt glyphs."
+  fi
+fi
+
 # 8) Install xbonsai and link the config
 mkdir -p "$HOME/.local/bin"
 install -m 0755 "$SCRIPT_DIR/xbonsai.sh" "$HOME/.local/bin/xbonsai.sh"

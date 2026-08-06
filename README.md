@@ -42,3 +42,6 @@ mkdir -p ~/Code/mojibake && cd ~/Code/mojibake && \
 Safe to re-run: it backs up an existing `~/.zshrc`, repairs a half-finished install,
 and bootstraps Homebrew itself if the machine doesn't have it yet.
 
+On Terminal.app the profile font is set to Hurmit Nerd Font Mono for you. Other
+terminals keep their font in their own config, so set it there to get the glyphs.
+
