@@ -29,12 +29,16 @@ Sets up the following:
 ``` sh
 mkdir -p ~/Code/mojibake && cd ~/Code/mojibake && \
 ( git clone https://github.com/mojibake-dev/mojibake-shell-setup.git \
+  || git -C mojibake-shell-setup pull --ff-only \
   || { echo "Clone failed—falling back to curl"; \
        curl -fsSL https://codeload.github.com/mojibake-dev/mojibake-shell-setup/tar.gz/main \
          | tar -xz; \
-       mv mojibake-shell-setup-main mojibake-shell-setup; } ) \
+       rm -rf mojibake-shell-setup && mv mojibake-shell-setup-main mojibake-shell-setup; } ) \
 && cd mojibake-shell-setup \
 && chmod +x mojibake.sh \
 && ./mojibake.sh
 ```
+
+Safe to re-run: it backs up an existing `~/.zshrc`, repairs a half-finished install,
+and bootstraps Homebrew itself if the machine doesn't have it yet.
 

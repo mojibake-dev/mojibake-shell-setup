@@ -43,21 +43,46 @@ seed="$RANDOM"
 # ensure locale is correct
 LC_ALL="en_US.UTF-8"
 
-# ensure Bash version >= 4.0
+# ensure Bash version >= 4.0. macOS ships bash 3.2 at /bin/bash and /usr/bin/env
+# finds that one first, so re-exec under Homebrew's bash rather than giving up.
 if ((BASH_VERSINFO[0] < 4)); then
+	for _newer_bash in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+		if [ -x "$_newer_bash" ]; then
+			exec "$_newer_bash" "$0" "$@"
+		fi
+	done
 	printf '%s\n' "Error: bonsai.sh requires Bash v4.0 or higher. You have version $BASH_VERSION." 1>&2
+	printf '%s\n' "Install a newer one with: brew install bash" 1>&2
 	exit 2
 fi
 
-# ensure MacOS compatibility with GNU getopt
+# ensure MacOS compatibility with GNU getopt. gnu-getopt is keg-only, so ask brew
+# where it lives instead of globbing Cellar (which breaks on Intel Macs, where the
+# prefix is /usr/local, and when two versions are installed at once).
 if [[ "$OSTYPE" == 'darwin'* ]]; then
-    GGETOPT="/opt/homebrew/Cellar/gnu-getopt/*/bin/getopt" # should find gnu-getopt
-    if [ ! -x $GGETOPT ]; then # file is not executable
+    GGETOPT=""
+    if command -v brew >/dev/null 2>&1; then
+        _getopt_prefix="$(brew --prefix gnu-getopt 2>/dev/null || true)"
+        if [ -n "$_getopt_prefix" ] && [ -x "$_getopt_prefix/bin/getopt" ]; then
+            GGETOPT="$_getopt_prefix/bin/getopt"
+        fi
+    fi
+    if [ -z "$GGETOPT" ]; then
+        for _candidate in /opt/homebrew/opt/gnu-getopt/bin/getopt \
+                          /usr/local/opt/gnu-getopt/bin/getopt; do
+            if [ -x "$_candidate" ]; then
+                GGETOPT="$_candidate"
+                break
+            fi
+        done
+    fi
+    if [ -z "$GGETOPT" ]; then
         printf '%s\n' 'Error: Running on MacOS requires an executable gnu getopt.' 1>&2
+        printf '%s\n' 'Install it with: brew install gnu-getopt' 1>&2
         exit 2
     fi
     shopt -s expand_aliases
-    alias getopt='$GGETOPT' # replace getopt with gnu getopt
+    alias getopt="$GGETOPT" # replace getopt with gnu getopt
 fi
 
 # ------ parse options ------
