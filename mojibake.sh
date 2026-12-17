@@ -86,22 +86,21 @@ if [ "$OS" = osx ] && ! command -v brew &>/dev/null; then
   command -v brew &>/dev/null || { echo "Homebrew install failed" >&2; exit 1; }
 fi
 
-# Determine package manager
-PKG_MANAGER=""
-if command -v brew &>/dev/null; then
-  PKG_MANAGER="brew"
-elif command -v apt-get &>/dev/null; then
-  PKG_MANAGER="apt-get"
-elif command -v pacman &>/dev/null; then
-  PKG_MANAGER="pacman"
-else
-  echo "No supported package manager found (brew, apt-get, pacman). Please install zsh manually." >&2
-  exit 1
-fi
-
 # 1) Install zsh. macOS already ships one, so only reach for the package manager
-# when zsh is genuinely missing.
+# when zsh is genuinely missing. The package manager is looked for only then: NixOS
+# has none of these and declares zsh itself.
 if ! command -v zsh &>/dev/null; then
+  PKG_MANAGER=""
+  if command -v brew &>/dev/null; then
+    PKG_MANAGER="brew"
+  elif command -v apt-get &>/dev/null; then
+    PKG_MANAGER="apt-get"
+  elif command -v pacman &>/dev/null; then
+    PKG_MANAGER="pacman"
+  else
+    echo "No supported package manager found (brew, apt-get, pacman). Please install zsh manually." >&2
+    exit 1
+  fi
   echo "Installing zsh using $PKG_MANAGER"
   case "$PKG_MANAGER" in
     brew)
@@ -205,11 +204,14 @@ for stale in git docker asdf; do
   fi
 done
 
-# 5) Install Oh My Posh
-echo "Installing Oh My Posh"
-if [ "$OS" = "osx" ]; then
+# 5) Install Oh My Posh, unless the system already provides it (NixOS declares it)
+if command -v oh-my-posh &>/dev/null && [ "$(command -v oh-my-posh)" != "$HOME/.local/bin/oh-my-posh" ]; then
+  echo "Oh My Posh is already installed: $(command -v oh-my-posh)"
+elif [ "$OS" = "osx" ]; then
+  echo "Installing Oh My Posh"
   brew install oh-my-posh
 else
+  echo "Installing Oh My Posh"
   # Linux via official install script, pinned to a directory we know is on PATH.
   mkdir -p "$HOME/.local/bin"
   (curl -fsSL https://ohmyposh.dev/install.sh | bash -s -- -d "$HOME/.local/bin")
